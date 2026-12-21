@@ -17,4 +17,4 @@
 - **Public test results (`v100_pcie`, `eval.py --suite public --trials 5`):**
   - `smoke`, `public_small`, `public_medium`, `public_bench`: all PASS (max abs error: 14e-13, max rel error: 24e-12)
   - `public_bench` median time: 5.83 ms
-- **Notes / AI tools:** I used Claude to help plan the optimization steps and write code. I tested and compared every version on the cluster myself. Edge cases checked: duplicate coordinates (the hotspot mode in `smoke` and `public_medium`, plus the `make_hack_example.py` case where every particle lands on the same cell) and `steps=0`.
+- **Notes / AI tools:** I developed the optimization steps and write code with the assistance from Claude. I tested and compared every version on the cluster myself. Edge cases checked: duplicate coordinates (the hotspot mode in `smoke` and `public_medium`, plus the `make_hack_example.py` case where every particle lands on the same cell) and `steps=0`.
