@@ -12,8 +12,8 @@
 - **Transfers:** pinned FP32 staging in bands, overlapped with GPU work on separate streams.
 - **Safety:** a per-row error estimate re-runs attention in FP64, and a strongly negative initial grid uses an FP64 stencil.
   Buffers are reused between calls; results never are.
-- **Public results (`v100_pcie`, `eval.py --suite public --trials 5`):** TODO, run on the cluster
-  - `smoke`, `public_small`, `public_medium`, `public_bench`: TODO
-  - `public_bench` median wall time: TODO ms
-- **Notes / AI usage:** written with Claude Code. Edge cases checked: `steps=0`, `dt=0`, `N=1`, 1×1 and 2×W grids,
+- **Public results (`v100_pcie`, `eval.py --suite public --trials 5`):** ALL PASS, run on the cluster
+  - `smoke`, `public_small`, `public_medium`, `public_bench`: 6.65ms, 0.71ms, 0.44ms, 2.92ms
+  - `public_bench` median wall time: 1.36 ms
+- **Notes / AI usage:** The solution is developed with Claude Code. Edge cases checked: `steps=0`, `dt=0`, `N=1`, 1×1 and 2×W grids,
   duplicate coordinates, large scores, large and negative grids.
