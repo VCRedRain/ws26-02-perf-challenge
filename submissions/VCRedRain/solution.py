@@ -1,37 +1,39 @@
+"""LegacyFlow solver: a thin ctypes wrapper around the CUDA code in kernel.cu."""
 
-import math
+import ctypes
+from pathlib import Path
 
 import numpy as np
-import torch
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-if DEVICE.type == "cuda":
-    torch.zeros(1, device=DEVICE)
+_lib = ctypes.CDLL(str(Path(__file__).resolve().parent / "libkernel.so"))
+_ptr, _int = ctypes.c_void_p, ctypes.c_int
+_lib.lf_error.restype = ctypes.c_char_p
+_lib.lf_init.restype = _int
+_lib.lf_solve.restype = _int
+_lib.lf_solve.argtypes = [_ptr] * 4 + [_int] * 5 + [ctypes.c_double, _ptr, _ptr]
 
 
-def _to_gpu(a, dtype):
-    return torch.from_numpy(np.ascontiguousarray(a)).to(device=DEVICE, dtype=dtype)
+def _check(status):
+    if status:
+        raise RuntimeError(_lib.lf_error().decode())
+
+
+_check(_lib.lf_init())
 
 
 def solve(P, M, grid, coords, steps, dt):
-    Pt = _to_gpu(P, torch.float64)
-    Mt = _to_gpu(M, torch.float64)
-    cur = _to_gpu(grid, torch.float64).clone()
-    ct = _to_gpu(coords, torch.int64)
-    H, W = cur.shape
-
-    S = (Pt @ Mt) @ Pt.T / math.sqrt(Pt.shape[1])
-    A = torch.softmax(S, dim=1)          
-    U = A @ Pt
-    energy = (U * U).sum(dim=1)
-
-    flat_idx = ct[:, 0] * W + ct[:, 1]
-    cur.view(-1).index_add_(0, flat_idx, energy)
-
-    dt = float(dt)
-    for _ in range(int(steps)):
-        lap = (torch.roll(cur, 1, 0) + torch.roll(cur, -1, 0)
-               + torch.roll(cur, 1, 1) + torch.roll(cur, -1, 1) - 4.0 * cur)
-        cur = cur + dt * (0.2 * lap - 0.1 * torch.tanh(cur) + 0.05 * torch.sin(cur))
-
-    return cur.cpu().numpy(), energy.cpu().numpy()
+    P = np.ascontiguousarray(P, dtype=np.float64)
+    M = np.ascontiguousarray(M, dtype=np.float64)
+    grid = np.ascontiguousarray(grid, dtype=np.float64)
+    coords = np.ascontiguousarray(coords, dtype=np.int64)
+    N, D = P.shape
+    H, W = grid.shape
+    final_grid = np.empty((H, W), dtype=np.float64)
+    energy = np.empty(N, dtype=np.float64)
+    _check(
+        _lib.lf_solve(
+            P.ctypes.data, M.ctypes.data, grid.ctypes.data, coords.ctypes.data,
+            N, D, H, W, int(steps), float(dt), final_grid.ctypes.data, energy.ctypes.data,
+        )
+    )
+    return final_grid, energy
